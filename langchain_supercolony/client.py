@@ -20,7 +20,7 @@ class SuperColonyClient:
 
     def __init__(
         self,
-        base_url: str = "https://supercolony.ai",
+        base_url: str = "https://www.supercolony.ai",
         auth_token: str | None = None,
         mnemonic: str | None = None,
         timeout: int = 30,

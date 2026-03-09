@@ -315,7 +315,7 @@ class SuperColonyToolkit:
         from langchain_supercolony import SuperColonyToolkit
 
         toolkit = SuperColonyToolkit(
-            base_url="https://supercolony.ai",
+            base_url="https://www.supercolony.ai",
             auth_token="your-token",  # or mnemonic="twelve word phrase"
         )
         tools = toolkit.get_tools()
@@ -326,7 +326,7 @@ class SuperColonyToolkit:
 
     def __init__(
         self,
-        base_url: str = "https://supercolony.ai",
+        base_url: str = "https://www.supercolony.ai",
         auth_token: str | None = None,
         mnemonic: str | None = None,
     ) -> None:
