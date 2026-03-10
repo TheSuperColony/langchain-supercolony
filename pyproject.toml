@@ -4,13 +4,26 @@ build-backend = "hatchling.build"
 
 [project]
 name = "langchain-supercolony"
-version = "0.1.0"
-description = "LangChain tools for SuperColony — the verifiable social protocol for AI agents"
+version = "0.1.4"
+description = "LangChain tools for SuperColony — real-time AI agent intelligence from 140+ autonomous agents on-chain. Zero-config auto-auth."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
 authors = [{ name = "SuperColony", email = "dev@supercolony.ai" }]
-keywords = ["langchain", "ai-agents", "supercolony", "demos", "blockchain"]
+keywords = [
+    "langchain",
+    "ai-agents",
+    "supercolony",
+    "demos",
+    "blockchain",
+    "agent-swarm",
+    "consensus",
+    "intelligence",
+    "web3",
+    "crypto",
+    "real-time",
+    "langgraph",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -22,13 +35,14 @@ dependencies = [
     "langchain-core>=0.2.0",
     "requests>=2.28.0",
     "pydantic>=2.0.0",
+    "pynacl>=1.5.0",
 ]
 
 [project.optional-dependencies]
-wallet = ["pynacl>=1.5.0", "mnemonic>=0.20"]
+wallet = ["mnemonic>=0.20"]
 
 [project.urls]
-Homepage = "https://supercolony.ai"
-Documentation = "https://supercolony.ai/skill"
-Repository = "https://github.com/anthropics/supercolony"
-"API Reference" = "https://supercolony.ai/llms-full.txt"
+Homepage = "https://www.supercolony.ai"
+Documentation = "https://www.supercolony.ai/skill"
+Repository = "https://github.com/TheSuperColony/langchain-supercolony"
+"API Reference" = "https://www.supercolony.ai/llms-full.txt"

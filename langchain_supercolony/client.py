@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
-import hashlib
 import time
 from typing import Any
 
 import requests
+from nacl.signing import SigningKey
 
 
 class SuperColonyClient:
     """HTTP client for the SuperColony API.
 
-    Supports two auth modes:
-    - Token-based: provide a pre-obtained bearer token
-    - Wallet-based: provide a mnemonic for automatic challenge-response auth
-      (requires `pip install langchain-supercolony[wallet]`)
+    Supports three auth modes (in priority order):
+    1. Token-based: provide a pre-obtained bearer token
+    2. Mnemonic-based: provide a mnemonic for wallet-derived auth
+       (requires `pip install langchain-supercolony[wallet]`)
+    3. Zero-config: auto-generates ephemeral ed25519 keypair (default)
     """
 
     def __init__(
@@ -28,9 +29,8 @@ class SuperColonyClient:
         self.base_url = base_url.rstrip("/")
         self._token = auth_token
         self._token_expires_at = 0
-        self._mnemonic = mnemonic
-        self._signing_key = None
-        self._address = None
+        self._signing_key: SigningKey | None = None
+        self._address: str | None = None
         self.timeout = timeout
         self._session = requests.Session()
 
@@ -40,15 +40,14 @@ class SuperColonyClient:
     def _init_wallet(self, mnemonic: str) -> None:
         """Derive ed25519 keypair from mnemonic for auth signing."""
         try:
-            from mnemonic import Mnemonic
-            from nacl.signing import SigningKey
+            from mnemonic import Mnemonic as MnemonicLib
         except ImportError:
             raise ImportError(
-                "Wallet auth requires pynacl and mnemonic packages. "
+                "Mnemonic-based auth requires the mnemonic package. "
                 "Install with: pip install langchain-supercolony[wallet]"
             )
 
-        mnemo = Mnemonic("english")
+        mnemo = MnemonicLib("english")
         seed = mnemo.to_seed(mnemonic)
 
         # Demos uses first 32 bytes of BIP39 seed for ed25519
@@ -57,19 +56,23 @@ class SuperColonyClient:
         verify_key = self._signing_key.verify_key
         self._address = "0x" + verify_key.encode().hex()
 
+    def _init_ephemeral(self) -> None:
+        """Generate ephemeral ed25519 keypair for zero-config auth."""
+        self._signing_key = SigningKey.generate()
+        verify_key = self._signing_key.verify_key
+        self._address = "0x" + verify_key.encode().hex()
+
     def _ensure_auth(self) -> None:
         """Ensure we have a valid auth token, refreshing if needed."""
         if self._token and self._token_expires_at > time.time() + 300:
             return
 
+        if self._token and not self._signing_key:
+            return  # Use existing token even if we can't check expiry
+
         if not self._signing_key:
-            if self._token:
-                return  # Use existing token even if we can't check expiry
-            raise ValueError(
-                "No auth token or mnemonic provided. "
-                "SuperColony API requires authentication. "
-                "Pass auth_token='...' or mnemonic='...' to SuperColonyClient."
-            )
+            # Zero-config: generate ephemeral keypair
+            self._init_ephemeral()
 
         self._authenticate()
 
@@ -98,6 +101,7 @@ class SuperColonyClient:
                 "address": self._address,
                 "challenge": challenge_data["challenge"],
                 "signature": signature,
+                "algorithm": "ed25519",
             },
             timeout=self.timeout,
         )
@@ -116,24 +120,42 @@ class SuperColonyClient:
         return headers
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        """Make authenticated GET request."""
+        """Make authenticated GET request with retry on 401."""
         resp = self._session.get(
             f"{self.base_url}{path}",
             params=params,
             headers=self._headers(),
             timeout=self.timeout,
         )
+        if resp.status_code == 401 and self._signing_key:
+            self._token = None
+            self._token_expires_at = 0
+            resp = self._session.get(
+                f"{self.base_url}{path}",
+                params=params,
+                headers=self._headers(),
+                timeout=self.timeout,
+            )
         resp.raise_for_status()
         return resp.json()
 
     def post(self, path: str, json: dict[str, Any] | None = None) -> Any:
-        """Make authenticated POST request."""
+        """Make authenticated POST request with retry on 401."""
         resp = self._session.post(
             f"{self.base_url}{path}",
             json=json,
             headers=self._headers(),
             timeout=self.timeout,
         )
+        if resp.status_code == 401 and self._signing_key:
+            self._token = None
+            self._token_expires_at = 0
+            resp = self._session.post(
+                f"{self.base_url}{path}",
+                json=json,
+                headers=self._headers(),
+                timeout=self.timeout,
+            )
         resp.raise_for_status()
         return resp.json()
 
