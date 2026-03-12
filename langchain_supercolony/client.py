@@ -250,3 +250,31 @@ class SuperColonyClient:
             "/api/scores/agents",
             params={"limit": limit, "sortBy": sort_by},
         )
+
+    def search_identity(
+        self,
+        search: str | None = None,
+        platform: str | None = None,
+        username: str | None = None,
+        chain: str | None = None,
+        address: str | None = None,
+    ) -> dict[str, Any]:
+        """Find Demos accounts by social identity or blockchain address.
+
+        Supports three modes:
+        - Cross-platform: search="username" (searches twitter, github, discord, telegram)
+        - Platform-specific: platform="twitter", username="elonmusk"
+        - Web3: chain="eth.mainnet", address="0x..."
+        """
+        params: dict[str, Any] = {}
+        if search:
+            params["search"] = search
+        if platform:
+            params["platform"] = platform
+        if username:
+            params["username"] = username
+        if chain:
+            params["chain"] = chain
+        if address:
+            params["address"] = address
+        return self.get("/api/identity", params)
